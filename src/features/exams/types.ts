@@ -26,10 +26,34 @@ export interface UnifiedDocument {
   liberado?: boolean;
   status_extraido?: string;
 
-  // Novos campos Oncológicos
+  // Novos campos Oncológicos (Hemograma Completo)
   leucocitos?: number;
   hemoglobina?: number;
   plaquetas?: number;
+  
+  // Série Vermelha
+  eritrocitos?: number;
+  hematocrito?: number;
+  vcm?: number;
+  hcm?: number;
+  chcm?: number;
+  rdw?: number;
+
+  // Série Branca (Diferencial)
+  neutrofilos?: number;
+  eosinofilos?: number;
+  basofilos?: number;
+  linfocitos?: number;
+  monocitos?: number;
+
+  // Referências (Min/Max extraídos)
+  ref_min_leucocitos?: number; ref_max_leucocitos?: number;
+  ref_min_hemoglobina?: number; ref_max_hemoglobina?: number;
+  ref_min_plaquetas?: number; ref_max_plaquetas?: number;
+  ref_min_eritrocitos?: number; ref_max_eritrocitos?: number;
+  ref_min_neutrofilos?: number; ref_max_neutrofilos?: number;
+  ref_min_linfocitos?: number; ref_max_linfocitos?: number;
+
   maior_eixo_tumor_mm?: number;
   resumo_alerta?: string;
 }
@@ -44,10 +68,27 @@ export interface AIAnalysisResponse {
   liberado?: boolean;
   detalhes_status?: string;
 
-  // Dados Clínicos Numéricos
+  // Dados Clínicos Numéricos (Hemograma Expandido)
   leucocitos?: number;
   hemoglobina?: number;
   plaquetas?: number;
+  eritrocitos?: number;
+  hematocrito?: number;
+  vcm?: number;
+  hcm?: number;
+  chcm?: number;
+  rdw?: number;
+  neutrofilos?: number;
+  eosinofilos?: number;
+  basofilos?: number;
+  linfocitos?: number;
+  monocitos?: number;
+
+  // Referências
+  ref_min_leucocitos?: number; ref_max_leucocitos?: number;
+  ref_min_hemoglobina?: number; ref_max_hemoglobina?: number;
+  ref_min_plaquetas?: number; ref_max_plaquetas?: number;
+  
   maior_eixo_tumor_mm?: number;
   resumo_alerta?: string;
 }

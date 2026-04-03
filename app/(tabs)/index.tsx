@@ -43,6 +43,8 @@ export default function Dashboard() {
   const [chemoCycles, setChemoCycles] = useState<any[]>([]);
   const [medsToday, setMedsToday] = useState<any[]>([]);
   const [tumorMetrics, setTumorMetrics] = useState<any[]>([]);
+  const [bloodCounts, setBloodCounts] = useState<any[]>([]);
+  const [selectedBloodMetric, setSelectedBloodMetric] = useState<string>('leucocitos');
   const [completedTasks, setCompletedTasks] = useState<string[]>([]);
 
   const fetchDashboardData = useCallback(async () => {
@@ -50,12 +52,13 @@ export default function Dashboard() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      const [medsRes, biomarkersRes, symptomsRes, cyclesRes, tumorRes] = await Promise.all([
+      const [medsRes, biomarkersRes, symptomsRes, cyclesRes, tumorRes, bloodRes] = await Promise.all([
         supabase.from("medications").select("*").eq("user_id", user.id).eq("ativo", true).order("horario_padrao", { ascending: true }),
         supabase.from("biomarkers").select("*").eq("user_id", user.id).order("date_reported", { ascending: false }).limit(1),
         supabase.from("symptoms_logs").select("*").eq("user_id", user.id).order("data_ocorrencia", { ascending: false }).limit(5),
         supabase.from("treatment_cycles").select("*").eq("user_id", user.id).order("start_date", { ascending: false }),
         supabase.from("tumor_metrics").select("*").eq("user_id", user.id).order("data_medicao", { ascending: true }),
+        supabase.from("blood_counts").select("*").eq("user_id", user.id).order("data_exame", { ascending: true }),
       ]);
 
       // Função para projetar doses do dia
@@ -113,6 +116,7 @@ export default function Dashboard() {
       setSymptoms(symptomsRes.data || []);
       setChemoCycles(cyclesRes.data || []);
       setTumorMetrics(tumorRes.data || []);
+      setBloodCounts(bloodRes.data || []);
       
     } catch (e) {
       console.error("Erro ao carregar dashboard:", e);
@@ -202,11 +206,42 @@ export default function Dashboard() {
   const tumorChartData = {
     labels: tumorMetrics.length > 0 ? tumorMetrics.map(m => new Date(m.data_medicao).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) : ["Sem dados"],
     datasets: [{
-      data: tumorMetrics.length > 0 ? tumorMetrics.map(m => Number(m.maior_eixo)) : [0],
+      data: tumorMetrics.length > 0 ? tumorMetrics.map(m => Number(m.maior_eixo_mm)) : [0],
       color: (opacity = 1) => `rgba(244, 63, 94, ${opacity})`,
       strokeWidth: 2
     }]
   };
+
+  const bloodChartData = {
+    labels: bloodCounts.length > 0 ? bloodCounts.map(m => new Date(m.data_exame).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) : ["Sem dados"],
+    datasets: [{
+      data: bloodCounts.length > 0 ? bloodCounts.map(m => Number(m[selectedBloodMetric]) || 0) : [0],
+      color: (opacity = 1) => tokens.colors.primary,
+      strokeWidth: 2
+    }]
+  };
+
+  const latestBlood = bloodCounts.length > 0 ? bloodCounts[bloodCounts.length - 1] : null;
+
+  const getMetricStatusColor = (val: number, min?: number, max?: number) => {
+    if (!min || !max) return tokens.colors.text.primary;
+    if (val < min || val > max) return tokens.colors.status.error;
+    return tokens.colors.status.success;
+  };
+
+  const HemogramRow = ({ label, value, min, max, unit }: { label: string, value?: number, min?: number, max?: number, unit: string }) => (
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: tokens.colors.surface }}>
+      <AppText size={12} color="muted" style={{ flex: 1.2 }}>{label}</AppText>
+      <View style={{ flexDirection: "row", alignItems: "center", flex: 2, justifyContent: "flex-end" }}>
+        <AppText size={13} weight="bold" style={{ color: getMetricStatusColor(value || 0, min, max), marginRight: 12 }}>
+          {value ? value.toLocaleString('pt-BR') : '--'} <AppText size={10} color="muted">{unit}</AppText>
+        </AppText>
+        <View style={{ backgroundColor: tokens.colors.surface, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, width: 80, alignItems: "center" }}>
+          <AppText size={8} color="muted" weight="bold">{min || '--'} a {max || '--'}</AppText>
+        </View>
+      </View>
+    </View>
+  );
 
 
   return (
@@ -431,6 +466,84 @@ export default function Dashboard() {
              <AppText weight="medium" color="muted" align="center" style={{ fontStyle: "italic", padding: 16 }}>Nenhum medicamento ativo para hoje.</AppText>
            )}
         </View>
+
+        {/* Seção MONITORAMENTO DE IMUNIDADE (Hemograma Completo) */}
+        <AppCard variant="outline" style={{ marginTop: 40, padding: 24 }}>
+           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                 <Activity size={20} color={tokens.colors.primary} />
+                 <AppText variant="subtitle" weight="bold" style={{ marginLeft: 8 }}>Monitoramento de Imunidade</AppText>
+              </View>
+              <View style={{ backgroundColor: tokens.colors.primaryLight, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
+                <AppText size={9} weight="bold" style={{ color: tokens.colors.primaryDark }}>{latestBlood ? 'Laudo Recente' : 'Sem Dados'}</AppText>
+              </View>
+           </View>
+
+           {/* Seletor de Métrica para o Gráfico */}
+           <View style={{ flexDirection: "row", marginBottom: 20, gap: 8 }}>
+              {['leucocitos', 'hemoglobina', 'plaquetas'].map((metric) => (
+                <TouchableOpacity 
+                  key={metric}
+                  onPress={() => setSelectedBloodMetric(metric)}
+                  style={{ 
+                    paddingHorizontal: 12, 
+                    paddingVertical: 6, 
+                    borderRadius: 12, 
+                    backgroundColor: selectedBloodMetric === metric ? tokens.colors.primary : tokens.colors.surface,
+                    borderWidth: 1,
+                    borderColor: selectedBloodMetric === metric ? tokens.colors.primary : tokens.colors.border
+                  }}
+                >
+                  <AppText size={10} weight="bold" style={{ color: selectedBloodMetric === metric ? 'white' : tokens.colors.text.muted, textTransform: 'capitalize' }}>
+                    {metric}
+                  </AppText>
+                </TouchableOpacity>
+              ))}
+           </View>
+
+           {bloodCounts.length > 0 ? (
+             <View>
+               <LineChart
+                  data={bloodChartData}
+                  width={width - 80}
+                  height={140}
+                  chartConfig={{
+                    backgroundColor: "#fff",
+                    backgroundGradientFrom: "#fff",
+                    backgroundGradientTo: "#fff",
+                    color: (opacity = 1) => `rgba(99, 102, 241, ${opacity})`,
+                    labelColor: () => tokens.colors.text.muted,
+                    propsForDots: { r: "4", strokeWidth: "2", stroke: "white" },
+                    strokeWidth: 2,
+                  }}
+                  withVerticalLines={false}
+                  withHorizontalLines={true}
+                  withOuterLines={false}
+                  style={{ paddingBottom: 0, marginLeft: -20 }}
+               />
+
+               {/* Detalhes do Último Exame (Estilo o enviado pela usuária) */}
+               {latestBlood && (
+                 <View style={{ marginTop: 24, padding: 16, backgroundColor: tokens.colors.background, borderRadius: 16, borderWidth: 1, borderColor: tokens.colors.surface }}>
+                    <AppText size={10} weight="bold" color="muted" style={{ textTransform: 'uppercase', marginBottom: 12, letterSpacing: 1 }}>Série Vermelha</AppText>
+                    <HemogramRow label="Eritrócitos" value={latestBlood.eritrocitos} min={latestBlood.ref_min_eritrocitos} max={latestBlood.ref_max_eritrocitos} unit="10^6/µL" />
+                    <HemogramRow label="Hemoglobina" value={latestBlood.hemoglobina} min={latestBlood.ref_min_hemoglobina} max={latestBlood.ref_max_hemoglobina} unit="g/dL" />
+                    <HemogramRow label="Hematócrito" value={latestBlood.hematocrito} min={36} max={46} unit="%" />
+                    
+                    <AppText size={10} weight="bold" color="muted" style={{ textTransform: 'uppercase', marginTop: 20, marginBottom: 12, letterSpacing: 1 }}>Série Branca</AppText>
+                    <HemogramRow label="Leucócitos" value={latestBlood.leucocitos} min={latestBlood.ref_min_leucocitos} max={latestBlood.ref_max_leucocitos} unit="/µL" />
+                    <HemogramRow label="Neutrófilos" value={latestBlood.neutrofilos} min={latestBlood.ref_min_neutrofilos} max={latestBlood.ref_max_neutrofilos} unit="/µL" />
+                    <HemogramRow label="Linfócitos" value={latestBlood.linfocitos} min={latestBlood.ref_min_linfocitos} max={latestBlood.ref_max_linfocitos} unit="/µL" />
+                    <HemogramRow label="Plaquetas" value={latestBlood.plaquetas} min={latestBlood.ref_min_plaquetas} max={latestBlood.ref_max_plaquetas} unit="/µL" />
+                 </View>
+               )}
+             </View>
+           ) : (
+             <View style={{ height: 100, alignItems: "center", justifyContent: "center" }}>
+                <AppText weight="medium" color="muted" style={{ fontStyle: "italic" }}>Ainda não há dados de hemograma. Seus PDFs processados aparecerão aqui.</AppText>
+             </View>
+           )}
+        </AppCard>
 
         {/* Seção EVOLUÇÃO DO TUMOR (Dinâmico) */}
         <AppCard variant="outline" style={{ marginTop: 40, padding: 24, marginBottom: 100 }}>

@@ -38,7 +38,12 @@ async function classifyWithGemini(base64Data: string, mimeType: string) {
     "detalhes_status": "Texto sobre o status da guia (Ex: 'Autorizada', 'Aguardando', 'Negada')"
   }
   
-  Instruções específicas:
+  Instruções de Texto (RESUMO):
+  1. NUNCA mencione o nome do paciente (ex: não diga "Olá Maria").
+  2. NUNCA mencione o nome do médico no texto do resumo (ex: não diga "o Dr. Fulano"). O nome vai apenas no campo 'nome_do_medico'.
+  3. Mantenha um tom acolhedor e termine com uma frase de apoio.
+  
+  Instruções técnicas das Guias:
   1. Se for 'Guia', verifique se o status de autorização/liberação está visível. Marque 'liberado' como true se estiver autorizado e coloque o status em 'detalhes_status'.
   2. Use a data mais recente encontrada no documento.
   3. Se não encontrar o nome do médico, coloque 'Não identificado'.

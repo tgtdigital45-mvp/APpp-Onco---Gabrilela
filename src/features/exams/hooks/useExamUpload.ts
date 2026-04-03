@@ -128,6 +128,11 @@ export function useExamUpload(onSuccess?: () => void) {
       const { 
         categoria, tipo, data, nome_do_medico, quantidade_de_dias, resumo, 
         liberado, detalhes_status, leucocitos, hemoglobina, plaquetas, 
+        eritrocitos, hematocrito, vcm, hcm, chcm, rdw,
+        neutrofilos, eosinofilos, basofilos, linfocitos, monocitos,
+        ref_min_leucocitos, ref_max_leucocitos, 
+        ref_min_hemoglobina, ref_max_hemoglobina, 
+        ref_min_plaquetas, ref_max_plaquetas,
         maior_eixo_tumor_mm, resumo_alerta 
       } = previewData;
       
@@ -191,6 +196,23 @@ export function useExamUpload(onSuccess?: () => void) {
           leucocitos: leucocitos,
           hemoglobina: hemoglobina,
           plaquetas: plaquetas,
+          eritrocitos: eritrocitos,
+          hematocrito: hematocrito,
+          vcm: vcm,
+          hcm: hcm,
+          chcm: chcm,
+          rdw: rdw,
+          neutrofilos: neutrofilos,
+          eosinofilos: eosinofilos,
+          basofilos: basofilos,
+          linfocitos: linfocitos,
+          monocitos: monocitos,
+          ref_min_leucocitos,
+          ref_max_leucocitos,
+          ref_min_hemoglobina,
+          ref_max_hemoglobina,
+          ref_min_plaquetas,
+          ref_max_plaquetas,
           notas: resumo_alerta || resumo
         }]);
         if (bloodError) console.error("Erro ao salvar automático em blood_counts:", bloodError);
